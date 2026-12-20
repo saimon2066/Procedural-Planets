@@ -1,35 +1,27 @@
 using System;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
-namespace Game.Input
-{
-    public class InputManager : MonoBehaviour
-    {
+namespace Game.Input {
+    [AutoStaticsCleanup]
+    public partial class InputManager : MonoBehaviour {
+        [NonSerialized] public IAAMain Inputs;
         public static InputManager Instance { get; private set; }
-        
-        [NonSerialized]
-        public IAAMain Inputs;
 
-        private void Awake()
-        {
-            if (Instance == null)
-            {
+        private void Awake() {
+            if (Instance == null) {
                 Instance = this;
             }
-            if (Inputs == null)
-            {
-                Inputs = new IAAMain();
-            }
+
+            Inputs = new IAAMain();
         }
 
-        private void OnEnable()
-        {
+        private void OnEnable() {
             Inputs.Enable();
         }
 
-        private void OnDisable()
-        {
+        private void OnDisable() {
             Inputs.Disable();
         }
-    }   
+    }
 }

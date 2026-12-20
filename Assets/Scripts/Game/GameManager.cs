@@ -1,17 +1,9 @@
+using Game.Utilities;
 using UnityEngine;
 
-namespace Game
-{
-    public class GameManager : MonoBehaviour
-    {
-        public static GameManager Instance { get; private set; }
-
+namespace Game {
+    public class GameManager : Singleton<GameManager> {
         public Transform WorldTransform;
         public Transform PlayerTransform;
-
-        private void Awake()
-        {
-            Instance = this;
-        }
     }
 }

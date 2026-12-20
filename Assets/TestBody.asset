@@ -89,16 +89,3 @@ MonoBehaviour:
     m_NumColorKeys: 2
     m_NumAlphaKeys: 2
   Smoothstep: {x: 0.1, y: 0.25}
-  OceanRadius: 0
-  OceanDepth: 0
-  OceanAlphaMultiplier: 0
-  OceanSmoothness: 0
-  ColorA: {r: 0, g: 0, b: 0, a: 0}
-  ColorB: {r: 0, g: 0, b: 0, a: 0}
-  AtmosphereRadius: 0
-  AtmosphereBodyRadius: 0
-  ScatteringWavelenghts: {x: 0, y: 0, z: 0}
-  ScatteringStrength: 0
-  DensityFalloff: 0
-  ScatteringResolutionPoints: 0
-  OpticalDepthResolutionPoints: 0

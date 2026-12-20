@@ -1,30 +1,23 @@
-// ReSharper disable CppInconsistentNaming
+#pragma kernel CSMain
 
-#pragma kernel QuantizedMinMax
+#include "./PQS.hlsl"
+#include "./Math.hlsl"
 
-#include "Assets/Graphics/Compute Shaders/PQS.hlsl"
+StructuredBuffer<NoiseMod> NoiseModBuffer;
+RWStructuredBuffer<int> MinMaxBuffer;
 
-RWStructuredBuffer<int> QuantizedMinMaxBuffer;
-RWStructuredBuffer<NoiseMod> NoiseModBuffer;
+cbuffer Params {
+    int NoiseModCount;
+    int SampleCount;
 
-static const float QuantizeMultiplier = 1000000.0;
+    float Radius;
+}
 
-float Radius;
-
-uint SampleCount;
-
-float GetElevation(float3 sphere)
-{
-    uint count, stride;
-    NoiseModBuffer.GetDimensions(count, stride);
-
-    if (count == 9999)
-    {
-        return Radius;
-    }
+float GetElevation(float3 sphere) {
+    if (NoiseModCount == -1) return Radius;
 
     float elevation = Radius;
-    for (uint i = 0; i < count; i++)
+    for (uint i = 0; i < (uint)NoiseModCount; i++)
     {
         NoiseMod noiseMod = NoiseModBuffer[i];
         elevation += noiseMod.GetElevation(sphere);
@@ -33,32 +26,23 @@ float GetElevation(float3 sphere)
     return elevation;
 }
 
-void MinMaxInterlockedFloat(float value)
+void ElevationMinMax(float value)
 {
-    int quantized = value * QuantizeMultiplier;
+    int quantizedValue = value * QUANTIZE_VALUE;
 
-    InterlockedMin(QuantizedMinMaxBuffer[0], quantized);
-    InterlockedMax(QuantizedMinMaxBuffer[1], quantized);
+    InterlockedMin(MinMaxBuffer[0], quantizedValue);
+    InterlockedMax(MinMaxBuffer[1], quantizedValue);
 }
 
 [numthreads(64, 1, 1)]
-void QuantizedMinMax (uint3 id : SV_DispatchThreadID)
+void CSMain (uint3 id : SV_DispatchThreadID)
 {
-    // fibonacci sphere
-    
-    const static float goldenAngle = 2.399963;
-    
-    float height = (float)id.x / (float)SampleCount * 2 - 1;
-    float ringRadius = sqrt(1 - height * height);
-    float azimuth = (float)id.x * goldenAngle;
-    
-    float3 pointOnUnitSphere = float3(
-        sin(azimuth) * ringRadius,
-        height,
-        cos(azimuth) * ringRadius
-    );
-    
-    float elevation = GetElevation(pointOnUnitSphere);
-    
-    MinMaxInterlockedFloat(elevation);
+    if (id.x >= (uint)SampleCount) return;
+
+    float z = 1 - (2 * (float)id.x + 1) / (float)SampleCount;
+    float r = sqrt(1 - z * z);
+    float theta = GOLDEN_ANGLE * (float)id.x;
+
+    float3 sphere = float3(cos(theta) * r, z, sin(theta) * r);
+    ElevationMinMax(GetElevation(sphere));
 }

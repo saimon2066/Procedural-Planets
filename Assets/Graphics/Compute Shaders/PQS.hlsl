@@ -1,5 +1,7 @@
 #include "Assets/Plugins/FastNoiseLite.hlsl"
 
+static const float QUANTIZE_VALUE = 1000000;
+
 struct NoiseMod
 {
     float Height;

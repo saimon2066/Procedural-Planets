@@ -1,5 +1,3 @@
-// ReSharper disable CppInconsistentNaming
-
 #pragma kernel Main
 #pragma kernel Normal
 #pragma kernel Brim
@@ -8,40 +6,37 @@
 
 RWStructuredBuffer<float3> PositionBuffer;
 RWStructuredBuffer<float3> NormalBuffer;
-RWStructuredBuffer<uint> TriangleBuffer;
 RWStructuredBuffer<int3> QuantizedNormalBuffer;
+RWStructuredBuffer<uint> TriangleBuffer;
 RWStructuredBuffer<NoiseMod> NoiseModBuffer;
 
-static const float QuantizeMultiplier = 1000000.0;
+// struct LocalData {
+    float3 LocalUp;
+    float3 LocalRight;
+    float3 LocalBack;
+    float2 LocalPosition;
+    float LocalScale;
+// };
 
-float4x4 LocalToWorldMatrix;
+// cbuffer Params {
+    // LocalData LocalData;
 
-float3 LocalUp;
-float3 LocalRight;
-float3 LocalBack;
-float2 LocalPosition;
-float LocalScale;
+    float4x4 LocalToWorldMatrix;
+    float CelestialRadius;
 
-float Radius;
+    int Resolution;
+    int QuadCountPerAxis;
+    int CenterQuadCountPerAxis;
+    int VertexCount;
+    int TriangleCount;
+    int NoiseModCount;
+// }
 
-int Resolution;
-int QuadCountPerAxis;
-int CenterQuadCountPerAxis;
-int VertexCount;
-int TriangleCount;
+float GetElevation(float3 sphere) {
+    if (NoiseModCount == -1) return CelestialRadius;
 
-float GetElevation(float3 sphere)
-{
-    uint count, stride;
-    NoiseModBuffer.GetDimensions(count, stride);
-
-    if (count == 9999)
-    {
-        return Radius;
-    }
-
-    float elevation = Radius;
-    for (uint i = 0; i < count; i++)
+    float elevation = CelestialRadius;
+    for (uint i = 0; i < (uint)NoiseModCount; i++)
     {
         NoiseMod noiseMod = NoiseModBuffer[i];
         elevation += noiseMod.GetElevation(sphere);
@@ -53,6 +48,11 @@ float GetElevation(float3 sphere)
 [numthreads(16,16,1)]
 void Main(uint3 id : SV_DispatchThreadID)
 {
+    if (id.x >= (uint)Resolution || id.y >= (uint)Resolution)
+    {
+        return;
+    }
+
     int vertexIndex = id.y * Resolution + id.x;
     int quadIndex = id.y * QuadCountPerAxis + id.x;
     int triangleIndex = quadIndex * 6;
@@ -61,8 +61,7 @@ void Main(uint3 id : SV_DispatchThreadID)
     int offsetY = id.y - 1;
 
     float2 scaled = float2(offsetX, offsetY) / (float)CenterQuadCountPerAxis * LocalScale;
-    float3 cube = LocalUp + (scaled.x - 0.5 + LocalPosition.x) * 2.0 * LocalRight + (scaled.y - 0.5 + LocalPosition.y) *
-        2.0 * LocalBack;
+    float3 cube = LocalUp + (scaled.x - 0.5 + LocalPosition.x) * 2.0 * LocalRight + (scaled.y - 0.5 + LocalPosition.y) * 2.0 * LocalBack;
     float3 sphere = normalize(cube);
 
     PositionBuffer[vertexIndex] = mul(LocalToWorldMatrix, float4(sphere * GetElevation(sphere), 1.0)).xyz;
@@ -81,7 +80,7 @@ void Main(uint3 id : SV_DispatchThreadID)
 
 void AddToQuantizedNormalBuffer(uint index, float3 value)
 {
-    int3 quantized = value * QuantizeMultiplier;
+    int3 quantized = value * QUANTIZE_VALUE;
 
     InterlockedAdd(QuantizedNormalBuffer[index].x, quantized.x);
     InterlockedAdd(QuantizedNormalBuffer[index].y, quantized.y);
@@ -122,11 +121,16 @@ bool IsBrim(int index)
     return x < 0 || x > CenterQuadCountPerAxis || y < 0 || y > CenterQuadCountPerAxis;
 }
 
-[numthreads(16,1,1)]
+[numthreads(64,1,1)]
 void Brim(uint3 id : SV_DispatchThreadID)
 {
+    if (id.x >= (uint)VertexCount)
+    {
+        return;
+    }
+
     float3 quantizedNormal = QuantizedNormalBuffer[id.x];
-    NormalBuffer[id.x] = quantizedNormal / QuantizeMultiplier;
+    NormalBuffer[id.x] = quantizedNormal / QUANTIZE_VALUE;
 
     if (!IsBrim(id.x))
     {
