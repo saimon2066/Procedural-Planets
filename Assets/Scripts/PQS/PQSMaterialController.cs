@@ -37,8 +37,8 @@ namespace PQS {
             SetMaterial();
         }
 
-        private static NativeArray<Color> GetColorsFromGradient(Gradient gradient, int resolution = _GRADIENT_RESOLUTION) {
-            NativeArray<Color> colors = new NativeArray<Color>(_GRADIENT_RESOLUTION, Allocator.Temp, NativeArrayOptions.UninitializedMemory);
+        private static Color[] GetColorsFromGradient(Gradient gradient, int resolution = _GRADIENT_RESOLUTION) {
+            Color[] colors = new Color[resolution];
             for (int i = 0; i < resolution; i++) {
                 colors[i] = gradient.Evaluate(i / (resolution - 1f));
             }
@@ -47,15 +47,13 @@ namespace PQS {
         }
 
         public void SetMaterial() {
-            NativeArray<Color> terrain = GetColorsFromGradient(_celestialBodySO.TerrainGradient);
-            _terrainTexture.SetPixelData(terrain, 0);
+            Color[] terrain = GetColorsFromGradient(_celestialBodySO.TerrainGradient);
+            _terrainTexture.SetPixels(terrain);
             _terrainTexture.Apply();
-            terrain.Dispose();
 
-            NativeArray<Color> slope = GetColorsFromGradient(_celestialBodySO.SlopeGradient);
-            _slopeTexture.SetPixelData(slope, 0);
+            Color[] slope = GetColorsFromGradient(_celestialBodySO.SlopeGradient);
+            _slopeTexture.SetPixels(slope);
             _slopeTexture.Apply();
-            slope.Dispose();
 
             TerrainMaterial.SetTexture(_terrainTextureID, _terrainTexture);
             TerrainMaterial.SetTexture(_slopeTextureID, _slopeTexture);
@@ -74,8 +72,8 @@ namespace PQS {
 
             minMax.Dispose();
 
-            int noiseModCount = PQSUtils.GetModCount(_celestialBodySO.NoiseMods);
-            ComputeBuffer noiseModBuffer = new ComputeBuffer(Mathf.Max(noiseModCount, 1),Unsafe.SizeOf<NoiseMod>());
+            int noiseModCount = _celestialBodySO.NoiseMods.Length;
+            ComputeBuffer noiseModBuffer = new ComputeBuffer(Mathf.Max(noiseModCount, 1), Unsafe.SizeOf<NoiseMod>());
             noiseModBuffer.SetData(_celestialBodySO.NoiseMods);
 
             GraphicsBuffer paramsBuffer = new GraphicsBuffer(GraphicsBuffer.Target.Constant, 1, Unsafe.SizeOf<Params>());

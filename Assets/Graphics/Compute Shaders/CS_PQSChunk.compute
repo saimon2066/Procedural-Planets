@@ -33,7 +33,7 @@ RWStructuredBuffer<NoiseMod> NoiseModBuffer;
 // }
 
 float GetElevation(float3 sphere) {
-    if (NoiseModCount == -1) return CelestialRadius;
+    if (NoiseModCount <= 0) return CelestialRadius;
 
     float elevation = CelestialRadius;
     for (uint i = 0; i < (uint)NoiseModCount; i++)

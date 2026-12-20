@@ -10,13 +10,13 @@ cbuffer Params {
     int NoiseModCount;
     int SampleCount;
 
-    float Radius;
+    float CelestialRadius;
 }
 
 float GetElevation(float3 sphere) {
-    if (NoiseModCount == -1) return Radius;
+    if (NoiseModCount <= 0) return CelestialRadius;
 
-    float elevation = Radius;
+    float elevation = CelestialRadius;
     for (uint i = 0; i < (uint)NoiseModCount; i++)
     {
         NoiseMod noiseMod = NoiseModBuffer[i];
@@ -37,7 +37,7 @@ void ElevationMinMax(float value)
 [numthreads(64, 1, 1)]
 void CSMain (uint3 id : SV_DispatchThreadID)
 {
-    if (id.x >= (uint)SampleCount) return;
+    // if (id.x >= (uint)SampleCount) return;
 
     float z = 1 - (2 * (float)id.x + 1) / (float)SampleCount;
     float r = sqrt(1 - z * z);

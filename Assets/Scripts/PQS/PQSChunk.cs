@@ -75,16 +75,15 @@ namespace PQS {
 
         private readonly int _noiseModCount;
         private readonly ComputeBuffer _normalBuffer = new ComputeBuffer(_VERTEX_COUNT, _FLOAT3_SIZE);
-
         private readonly ComputeBuffer _positionBuffer = new ComputeBuffer(_VERTEX_COUNT, _FLOAT3_SIZE);
         private readonly ComputeBuffer _quantizedNormalBuffer = new ComputeBuffer(_VERTEX_COUNT, _INT3_SIZE);
+        private readonly ComputeBuffer _triangleBuffer = new ComputeBuffer(_TRIANGLE_COUNT, _INT_SIZE);
+
         private readonly List<PQSChunk> _siblings = new List<PQSChunk>();
 
         private readonly PQSTerrain _terrain;
-        private readonly ComputeBuffer _triangleBuffer = new ComputeBuffer(_TRIANGLE_COUNT, _INT_SIZE);
 
-        public PQSChunk(PQSTerrain terrain, LocalData localData, PQSChunk parent = null, int detailLevel = 0,
-            Action meshGenerated = null) {
+        public PQSChunk(PQSTerrain terrain, LocalData localData, PQSChunk parent = null, int detailLevel = 0, Action meshGenerated = null) {
             _terrain = terrain;
             _localData = localData;
             Parent = parent;
@@ -108,9 +107,8 @@ namespace PQS {
             MeshFilter.mesh = _mesh;
             MeshRenderer.material = _terrain.MaterialController.TerrainMaterial;
 
-
-            int noiseModCount = PQSUtils.GetModCount(_terrain.CelestialBodySO.NoiseMods);
-            _noiseModBuffer = new ComputeBuffer(Mathf.Max(noiseModCount, 1), Unsafe.SizeOf<NoiseMod>());
+            _noiseModCount = _terrain.CelestialBodySO.NoiseMods.Length;
+            _noiseModBuffer = new ComputeBuffer(Mathf.Max(_noiseModCount, 1), _NOISE_MOD_SIZE);
             _noiseModBuffer.SetData(_terrain.CelestialBodySO.NoiseMods);
 
             Generate();
@@ -190,15 +188,14 @@ namespace PQS {
             cs.Dispatch(normalKernel, _triangleGroup, 1, 1);
             cs.Dispatch(brimKernel, _brimGroup, 1, 1);
 
-            _quantizedNormalBuffer.Dispose();
-            _noiseModBuffer.Dispose();
-
             AsyncGPUReadback.Request(_positionBuffer, positionRequest => {
                 if (positionRequest.hasError || !IsActive) {
                     meshDataArray.Dispose();
                     _positionBuffer.Dispose();
                     _normalBuffer.Dispose();
                     _triangleBuffer.Dispose();
+                    _quantizedNormalBuffer.Dispose();
+                    _noiseModBuffer.Dispose();
 
                     return;
                 }
@@ -211,6 +208,8 @@ namespace PQS {
                         _positionBuffer.Dispose();
                         _normalBuffer.Dispose();
                         _triangleBuffer.Dispose();
+                        _quantizedNormalBuffer.Dispose();
+                        _noiseModBuffer.Dispose();
 
                         return;
                     }
@@ -223,6 +222,8 @@ namespace PQS {
                             _positionBuffer.Dispose();
                             _normalBuffer.Dispose();
                             _triangleBuffer.Dispose();
+                            _quantizedNormalBuffer.Dispose();
+                            _noiseModBuffer.Dispose();
 
                             return;
                         }
@@ -245,6 +246,8 @@ namespace PQS {
                         _positionBuffer.Dispose();
                         _normalBuffer.Dispose();
                         _triangleBuffer.Dispose();
+                        _quantizedNormalBuffer.Dispose();
+                        _noiseModBuffer.Dispose();
 
                         _meshGenerated?.Invoke();
                     });
